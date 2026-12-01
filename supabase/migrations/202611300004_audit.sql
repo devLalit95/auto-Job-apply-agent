@@ -7,10 +7,10 @@ create table if not exists public.audit_events (
     metadata jsonb not null default '{}'::jsonb,
     created_at timestamptz not null default now(),
     constraint audit_metadata_no_secrets check (
-        metadata not ? 'secret'
-        and metadata not ? 'access_token'
-        and metadata not ? 'refresh_token'
-        and metadata not ? 'token'
+        (metadata ? 'secret') = false
+        and (metadata ? 'access_token') = false
+        and (metadata ? 'refresh_token') = false
+        and (metadata ? 'token') = false
     )
 );
 

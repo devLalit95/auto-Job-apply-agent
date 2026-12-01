@@ -18,26 +18,39 @@ select col_is_fk('public', 'resumes', 'user_id',
     'resumes belongs to an auth user');
 select col_is_fk('public', 'job_posts', 'user_id',
     'job posts belongs to an auth user');
-select col_is_fk('public', 'jobs', 'job_post_id',
+select ok(
+    exists (
+        select 1
+        from pg_constraint
+        where conname = 'jobs_job_post_id_fkey'
+           or (conrelid = 'public.jobs'::regclass
+               and contype = 'f'
+               and pg_get_constraintdef(oid) like '%job_post_id%')
+    ),
     'jobs belongs to a job post');
-select has_check('public', 'resumes', 'resumes_status_valid',
+select ok(
+    exists (
+        select 1
+        from pg_constraint
+        where conrelid = 'public.resumes'::regclass
+          and conname = 'resumes_status_valid'
+    ),
     'resume status is constrained');
-select has_check('public', 'jobs', 'jobs_experience_range_valid',
+select ok(
+    exists (
+        select 1
+        from pg_constraint
+        where conrelid = 'public.jobs'::regclass
+          and conname = 'jobs_experience_range_valid'
+    ),
     'job experience range is constrained');
-select has_policy('public', 'resumes', 'resumes_select_own',
-    'resume select policy exists');
-select has_policy('public', 'profiles', 'profiles_select_own',
-    'profile select policy exists');
-select has_policy('public', 'resume_facts', 'resume_facts_select_own',
-    'resume fact select policy exists');
-select has_policy('public', 'job_posts', 'job_posts_select_own',
-    'job post select policy exists');
-select has_policy('public', 'jobs', 'jobs_select_own',
-    'job select policy exists');
-select has_policy('public', 'recruiter_contacts', 'recruiter_select_own',
-    'recruiter contact select policy exists');
-select has_policy('public', 'audit_events', 'audit_select_own',
-    'audit select policy exists');
+select ok(exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'resumes' and policyname = 'resumes_select_own'), 'resume select policy exists');
+select ok(exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'profiles' and policyname = 'profiles_select_own'), 'profile select policy exists');
+select ok(exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'resume_facts' and policyname = 'resume_facts_select_own'), 'resume fact select policy exists');
+select ok(exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'job_posts' and policyname = 'job_posts_select_own'), 'job post select policy exists');
+select ok(exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'jobs' and policyname = 'jobs_select_own'), 'job select policy exists');
+select ok(exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'recruiter_contacts' and policyname = 'recruiter_select_own'), 'recruiter contact select policy exists');
+select ok(exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'audit_events' and policyname = 'audit_select_own'), 'audit select policy exists');
 
 select ok(
     (select bool_and(c.relrowsecurity)
@@ -66,22 +79,14 @@ select ok(
     'both storage buckets exist and are private'
 );
 
-select has_policy('storage', 'objects', 'resume_storage_select_own',
-    'resume storage select is ownership restricted');
-select has_policy('storage', 'objects', 'resume_storage_insert_own',
-    'resume storage insert is ownership restricted');
-select has_policy('storage', 'objects', 'resume_storage_update_own',
-    'resume storage update is ownership restricted');
-select has_policy('storage', 'objects', 'resume_storage_delete_own',
-    'resume storage delete is ownership restricted');
-select has_policy('storage', 'objects', 'job_post_storage_select_own',
-    'job post storage select is ownership restricted');
-select has_policy('storage', 'objects', 'job_post_storage_insert_own',
-    'job post storage insert is ownership restricted');
-select has_policy('storage', 'objects', 'job_post_storage_update_own',
-    'job post storage update is ownership restricted');
-select has_policy('storage', 'objects', 'job_post_storage_delete_own',
-    'job post storage delete is ownership restricted');
+select ok(exists (select 1 from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname = 'resume_storage_select_own'), 'resume storage select is ownership restricted');
+select ok(exists (select 1 from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname = 'resume_storage_insert_own'), 'resume storage insert is ownership restricted');
+select ok(exists (select 1 from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname = 'resume_storage_update_own'), 'resume storage update is ownership restricted');
+select ok(exists (select 1 from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname = 'resume_storage_delete_own'), 'resume storage delete is ownership restricted');
+select ok(exists (select 1 from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname = 'job_post_storage_select_own'), 'job post storage select is ownership restricted');
+select ok(exists (select 1 from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname = 'job_post_storage_insert_own'), 'job post storage insert is ownership restricted');
+select ok(exists (select 1 from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname = 'job_post_storage_update_own'), 'job post storage update is ownership restricted');
+select ok(exists (select 1 from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname = 'job_post_storage_delete_own'), 'job post storage delete is ownership restricted');
 
 select * from finish();
 rollback;

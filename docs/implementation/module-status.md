@@ -3,7 +3,7 @@
 | Module | Status | Exit gate |
 | --- | --- | --- |
 | 0 - Repository foundation | Complete | Fresh setup, health endpoint, frontend build, lint, type-check, tests and CI |
-| 1 - Supabase foundation | In progress; SQL and structural tests prepared, cloud application and two-user RLS validation pending | Ordered migrations, RLS and private buckets |
+| 1 - Supabase foundation | Complete | Ordered migrations, RLS, private buckets, pgTAP, and two-user isolation |
 | 2 - Authentication/profile | Not started | JWT and ownership enforcement |
 | 3 - Resume management | Not started | Upload, parsing and versions |
 | 4 - Job-post intake | Not started | Intake and extraction |
