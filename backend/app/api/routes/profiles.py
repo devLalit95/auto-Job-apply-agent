@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.dependencies import AuthenticatedUser, get_current_user
+from app.api.supabase import rest_headers, supabase_url
 from app.core.config import settings
 
 router = APIRouter(prefix="/profiles", tags=["profiles"])
@@ -29,14 +30,6 @@ class Profile(BaseModel):
     updated_at: datetime
 
 
-def rest_headers(user: AuthenticatedUser) -> dict[str, str]:
-    return {
-        "apikey": settings.supabase_anon_key.get_secret_value(),
-        "Authorization": f"Bearer {user.access_token}",
-        "Content-Type": "application/json",
-    }
-
-
 @router.get("/me", response_model=Profile)
 async def get_my_profile(
     user: AuthenticatedUser = current_user,
@@ -50,7 +43,7 @@ async def get_my_profile(
     try:
         async with httpx.AsyncClient(timeout=10.0) as client:
             response = await client.get(
-                f"{settings.supabase_url.rstrip('/')}/rest/v1/profiles",
+                supabase_url("/rest/v1/profiles"),
                 params={"select": "*", "id": f"eq.{user.id}"},
                 headers=rest_headers(user),
             )
@@ -103,7 +96,7 @@ async def update_my_profile(
     try:
         async with httpx.AsyncClient(timeout=10.0) as client:
             response = await client.patch(
-                f"{settings.supabase_url.rstrip('/')}/rest/v1/profiles",
+                supabase_url("/rest/v1/profiles"),
                 params={"id": f"eq.{user.id}"},
                 headers=rest_headers(user) | {"Prefer": "return=representation"},
                 json=body,

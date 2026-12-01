@@ -12,6 +12,7 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.14"
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends tesseract-ocr
       - run: cd backend && uv sync --locked
       - run: cd backend && uv run ruff format --check app tests
       - run: cd backend && uv run ruff check app tests

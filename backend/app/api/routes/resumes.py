@@ -16,7 +16,7 @@ from pydantic import BaseModel
 from pypdf import PdfReader
 
 from app.api.dependencies import AuthenticatedUser, get_current_user
-from app.api.routes.profiles import rest_headers
+from app.api.supabase import delete_storage_object, rest_headers, supabase_url
 from app.core.config import settings
 
 router = APIRouter(prefix="/resumes", tags=["resumes"])
@@ -48,12 +48,7 @@ class ResumeDownload(BaseModel):
 
 
 def _service_url(path: str) -> str:
-    if not settings.supabase_url:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Supabase is not configured",
-        )
-    return f"{settings.supabase_url.rstrip('/')}{path}"
+    return supabase_url(path)
 
 
 def _storage_path(user_id: str, series_id: UUID, resume_id: UUID, filename: str) -> str:
@@ -172,23 +167,6 @@ def _parse_resume(filename: str, content: bytes) -> tuple[str, str]:
         status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
         detail="Supported resume formats are PDF, DOCX, and TXT",
     )
-
-
-async def _delete_storage_object(
-    client: httpx.AsyncClient,
-    user: AuthenticatedUser,
-    storage_path: str,
-) -> None:
-    path = quote(storage_path, safe="/")
-    response = await client.delete(
-        _service_url(f"/storage/v1/object/resumes/{path}"),
-        headers=rest_headers(user),
-    )
-    if response.status_code not in (200, 204):
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail="Unable to clean up uploaded resume file",
-        )
 
 
 @router.get("", response_model=list[Resume])
@@ -322,7 +300,7 @@ async def upload_resume(
                     json={"is_active": False},
                 )
                 if deactivate.status_code not in (200, 204):
-                    await _delete_storage_object(client, user, storage_path)
+                    await delete_storage_object(client, user, "resumes", storage_path)
                     stored = False
                     raise HTTPException(
                         status_code=status.HTTP_502_BAD_GATEWAY,
@@ -363,7 +341,7 @@ async def upload_resume(
                         headers=rest_headers(user) | {"Prefer": "return=minimal"},
                         json={"is_active": True},
                     )
-                await _delete_storage_object(client, user, storage_path)
+                await delete_storage_object(client, user, "resumes", storage_path)
                 stored = False
                 if inserted.status_code == status.HTTP_409_CONFLICT:
                     raise HTTPException(
@@ -379,7 +357,9 @@ async def upload_resume(
     except httpx.HTTPError as exc:
         async with httpx.AsyncClient(timeout=20.0) as cleanup_client:
             if stored and storage_path:
-                await _delete_storage_object(cleanup_client, user, storage_path)
+                await delete_storage_object(
+                    cleanup_client, user, "resumes", storage_path
+                )
             if deactivated_id:
                 await cleanup_client.patch(
                     _service_url("/rest/v1/resumes"),

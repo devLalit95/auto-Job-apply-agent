@@ -18,7 +18,8 @@ body {
 
 button,
 input,
-select {
+select,
+textarea {
   font: inherit;
 }
 
@@ -84,6 +85,21 @@ input {
 }
 
 input:focus {
+  border-color: #2563eb;
+  outline: 3px solid #dbeafe;
+}
+
+textarea {
+  width: 100%;
+  min-height: 120px;
+  resize: vertical;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  padding: 11px 12px;
+  background: white;
+}
+
+textarea:focus {
   border-color: #2563eb;
   outline: 3px solid #dbeafe;
 }
@@ -196,6 +212,42 @@ button:disabled {
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.job-post-manager form {
+  margin: 20px 0;
+}
+
+.job-post-list {
+  display: grid;
+  gap: 12px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.job-post-list li {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  border-top: 1px solid #e2e8f0;
+  padding: 14px 0;
+}
+
+.job-post-copy {
+  min-width: 0;
+}
+
+.job-post-copy p {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 8px 0 0;
+  color: #64748b;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
 }
 
 .resume-list li {

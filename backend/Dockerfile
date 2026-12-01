@@ -1,5 +1,9 @@
 FROM ghcr.io/astral-sh/uv:python3.14-trixie-slim
 
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends tesseract-ocr \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-dev

@@ -34,6 +34,15 @@ type Resume = {
   created_at: string;
 };
 
+type JobPost = {
+  id: string;
+  input_type: "TEXT" | "IMAGE" | "PDF";
+  original_text: string;
+  extracted_text: string | null;
+  extraction_status: string;
+  created_at: string;
+};
+
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as
   | string
@@ -228,6 +237,11 @@ export function Dashboard({
   const [resumeSeriesId, setResumeSeriesId] = React.useState("");
   const [resumeError, setResumeError] = React.useState("");
   const [resumeBusy, setResumeBusy] = React.useState(false);
+  const [jobPosts, setJobPosts] = React.useState<JobPost[]>([]);
+  const [jobPostText, setJobPostText] = React.useState("");
+  const [jobPostFile, setJobPostFile] = React.useState<File | null>(null);
+  const [jobPostError, setJobPostError] = React.useState("");
+  const [jobPostBusy, setJobPostBusy] = React.useState(false);
 
   const loadResumes = React.useCallback(async () => {
     const response = await fetch(`${API_URL}/api/v1/resumes`, {
@@ -237,6 +251,14 @@ export function Dashboard({
       throw new Error("Unable to load resumes");
     }
     setResumes((await response.json()) as Resume[]);
+  }, [session.access_token]);
+
+  const loadJobPosts = React.useCallback(async () => {
+    const response = await fetch(`${API_URL}/api/v1/job-posts`, {
+      headers: { Authorization: `Bearer ${session.access_token}` },
+    });
+    if (!response.ok) throw new Error("Unable to load saved job posts");
+    setJobPosts((await response.json()) as JobPost[]);
   }, [session.access_token]);
 
   React.useEffect(() => {
@@ -279,8 +301,17 @@ export function Dashboard({
     });
   }, [loadResumes]);
 
+  React.useEffect(() => {
+    void loadJobPosts().catch((caught: unknown) => {
+      setJobPostError(
+        caught instanceof Error ? caught.message : "Unable to load saved job posts",
+      );
+    });
+  }, [loadJobPosts]);
+
   async function uploadResume(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const form = event.currentTarget;
     if (!resumeFile) {
       setResumeError("Choose a PDF, DOCX, or TXT resume first.");
       return;
@@ -305,7 +336,7 @@ export function Dashboard({
       }
       setResumeFile(null);
       setResumeSeriesId("");
-      event.currentTarget.reset();
+      form.reset();
       await loadResumes();
     } catch (caught) {
       setResumeError(
@@ -345,6 +376,86 @@ export function Dashboard({
     } catch (caught) {
       setResumeError(
         caught instanceof Error ? caught.message : "Unable to archive resume",
+      );
+    }
+  }
+
+  async function saveJobPostText(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    setJobPostBusy(true);
+    setJobPostError("");
+    try {
+      const response = await fetch(`${API_URL}/api/v1/job-posts`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ text: jobPostText }),
+      });
+      if (!response.ok) {
+        const payload = (await response.json()) as { detail?: string };
+        throw new Error(payload.detail ?? "Unable to save job post");
+      }
+      setJobPostText("");
+      form.reset();
+      await loadJobPosts();
+    } catch (caught) {
+      setJobPostError(
+        caught instanceof Error ? caught.message : "Unable to save job post",
+      );
+    } finally {
+      setJobPostBusy(false);
+    }
+  }
+
+  async function uploadJobPost(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    if (!jobPostFile) {
+      setJobPostError("Choose a PDF, PNG, or JPEG job-post file.");
+      return;
+    }
+    setJobPostBusy(true);
+    setJobPostError("");
+    try {
+      const body = new FormData();
+      body.append("file", jobPostFile);
+      const response = await fetch(`${API_URL}/api/v1/job-posts/upload`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${session.access_token}` },
+        body,
+      });
+      if (!response.ok) {
+        const payload = (await response.json()) as { detail?: string };
+        throw new Error(payload.detail ?? "Unable to upload job post");
+      }
+      setJobPostFile(null);
+      form.reset();
+      await loadJobPosts();
+    } catch (caught) {
+      setJobPostError(
+        caught instanceof Error ? caught.message : "Unable to upload job post",
+      );
+    } finally {
+      setJobPostBusy(false);
+    }
+  }
+
+  async function downloadJobPost(postId: string) {
+    setJobPostError("");
+    try {
+      const response = await fetch(
+        `${API_URL}/api/v1/job-posts/${postId}/download`,
+        { headers: { Authorization: `Bearer ${session.access_token}` } },
+      );
+      if (!response.ok) throw new Error("Unable to download job-post file");
+      const result = (await response.json()) as { signed_url: string };
+      window.open(result.signed_url, "_blank", "noopener,noreferrer");
+    } catch (caught) {
+      setJobPostError(
+        caught instanceof Error ? caught.message : "Unable to download job post",
       );
     }
   }
@@ -462,6 +573,75 @@ export function Dashboard({
                         </button>
                       )}
                     </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </article>
+          <article className="panel wide job-post-manager">
+            <p className="eyebrow">Job-post intake</p>
+            <h2>Save a job post</h2>
+            <p>
+              Paste the description or upload a text-based PDF or image.
+              Images are processed with local OCR.
+            </p>
+            {jobPostError && <div className="alert error">{jobPostError}</div>}
+            <form onSubmit={saveJobPostText}>
+              <label>
+                Job-post text
+                <textarea
+                  value={jobPostText}
+                  onChange={(event) => setJobPostText(event.target.value)}
+                  minLength={10}
+                  maxLength={100000}
+                  rows={6}
+                  placeholder="Paste the job description here..."
+                  required
+                />
+              </label>
+              <button type="submit" disabled={jobPostBusy}>
+                {jobPostBusy ? "Saving..." : "Save pasted text"}
+              </button>
+            </form>
+            <form onSubmit={uploadJobPost}>
+              <label>
+                PDF, PNG, or JPEG file
+                <input
+                  type="file"
+                  accept=".pdf,.png,.jpg,.jpeg"
+                  onChange={(event) =>
+                    setJobPostFile(event.target.files?.[0] ?? null)
+                  }
+                  required
+                />
+              </label>
+              <button type="submit" disabled={jobPostBusy}>
+                {jobPostBusy ? "Processing..." : "Upload and extract"}
+              </button>
+            </form>
+            {jobPosts.length === 0 ? (
+              <p className="empty-state">No job posts saved yet.</p>
+            ) : (
+              <ul className="job-post-list">
+                {jobPosts.map((post) => (
+                  <li key={post.id}>
+                    <div className="job-post-copy">
+                      <strong>
+                        {post.input_type} · {post.extraction_status}
+                      </strong>
+                      <p>
+                        {post.extracted_text || post.original_text}
+                      </p>
+                    </div>
+                    {post.input_type !== "TEXT" && (
+                      <button
+                        type="button"
+                        className="secondary-button"
+                        onClick={() => void downloadJobPost(post.id)}
+                      >
+                        Download source
+                      </button>
+                    )}
                   </li>
                 ))}
               </ul>

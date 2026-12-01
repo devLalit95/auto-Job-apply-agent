@@ -14,7 +14,10 @@ Gmail account.
 
 ## Setup
 
-1. Install Python 3.14, `uv`, Node.js 26, pnpm, and Docker.
+1. Install Python 3.14, `uv`, Node.js 26, pnpm, Docker, and Tesseract OCR.
+   The backend Docker image installs Tesseract automatically; local image
+   uploads require the OCR executable on the host. Image OCR currently uses
+   English.
 2. Copy `.env.example` to `.env` and fill values only for services used by the
    module currently being implemented.
 3. Install dependencies:
@@ -34,6 +37,10 @@ Frontend: `http://localhost:5173`
 Backend API: `http://localhost:8000`  
 Health: `http://localhost:8000/api/v1/health`
 
+Job posts can be pasted as text, uploaded as text-based PDFs, or uploaded as
+PNG/JPEG images for local OCR. Scanned PDFs without selectable text should be
+uploaded as images or entered as text.
+
 ## Validation
 
 ```bash
@@ -41,5 +48,5 @@ make check
 make test
 ```
 
-Secrets must remain uncommitted. See `.env.example` for backend-only variables.
+Secrets must remain uncommitted. See `.env.example` for environment variables.
 
