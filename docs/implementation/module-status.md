@@ -4,7 +4,7 @@
 | --- | --- | --- |
 | 0 - Repository foundation | Complete | Fresh setup, health endpoint, frontend build, lint, type-check, tests and CI |
 | 1 - Supabase foundation | Complete | Ordered migrations, RLS, private buckets, pgTAP, and two-user isolation |
-| 2 - Authentication/profile | Not started | JWT and ownership enforcement |
+| 2 - Authentication/profile | Complete | JWT authentication, profile read/update, and ownership enforcement |
 | 3 - Resume management | Not started | Upload, parsing and versions |
 | 4 - Job-post intake | Not started | Intake and extraction |
 | 5 - Job understanding | Not started | Source-grounded job and recruiter extraction |
