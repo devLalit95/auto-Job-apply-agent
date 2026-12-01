@@ -1,9 +1,31 @@
 begin;
 
-select plan(32);
+select plan(34);
 
 select has_table('public', 'profiles', 'profiles table exists');
 select has_table('public', 'resumes', 'resumes table exists');
+select ok(
+    exists (
+        select 1
+        from information_schema.columns
+        where table_schema = 'public'
+          and table_name = 'resumes'
+          and column_name = 'series_id'
+          and is_nullable = 'NO'
+    ),
+    'resume versions have a series identifier'
+);
+select ok(
+    exists (
+        select 1
+        from pg_indexes
+        where schemaname = 'public'
+          and tablename = 'resumes'
+          and indexname = 'resumes_one_active_series_idx'
+          and indexdef like '%WHERE is_active%'
+    ),
+    'resume series permit only one active version'
+);
 select has_table('public', 'resume_facts', 'resume_facts table exists');
 select has_table('public', 'job_posts', 'job_posts table exists');
 select has_table('public', 'jobs', 'jobs table exists');

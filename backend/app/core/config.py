@@ -12,9 +12,12 @@ class Settings(BaseSettings):
     app_name: str = "JobApplyAI"
     app_env: str = "development"
     api_v1_prefix: str = "/api/v1"
+    frontend_origin: str = "http://localhost:5173"
     log_level: str = "INFO"
     daily_application_limit: int = 5
     timezone: str = "Asia/Kolkata"
+    max_upload_size_mb: int = 15
+    max_pdf_pages: int = 30
     supabase_url: str = ""
     supabase_anon_key: SecretStr = SecretStr("")
     supabase_service_role_key: SecretStr = SecretStr("")
