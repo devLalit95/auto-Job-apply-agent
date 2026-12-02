@@ -43,6 +43,33 @@ type JobPost = {
   created_at: string;
 };
 
+type RecruiterContact = {
+  id: string;
+  email: string;
+  contact_type: string | null;
+  source_excerpt: string;
+  source_location: string | null;
+  syntax_valid: boolean;
+  user_verified: boolean;
+};
+
+type JobUnderstanding = {
+  id: string;
+  job_post_id: string;
+  company_name: string | null;
+  job_title: string | null;
+  location: string | null;
+  work_mode: string | null;
+  application_method: string | null;
+  risk_flags: string[];
+  extraction_confidence: number | null;
+};
+
+type JobDetails = {
+  job: JobUnderstanding;
+  recruiter_contacts: RecruiterContact[];
+};
+
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as
   | string
@@ -242,6 +269,10 @@ export function Dashboard({
   const [jobPostFile, setJobPostFile] = React.useState<File | null>(null);
   const [jobPostError, setJobPostError] = React.useState("");
   const [jobPostBusy, setJobPostBusy] = React.useState(false);
+  const [jobDetails, setJobDetails] = React.useState<Record<string, JobDetails>>(
+    {},
+  );
+  const [jobDetailBusy, setJobDetailBusy] = React.useState("");
 
   const loadResumes = React.useCallback(async () => {
     const response = await fetch(`${API_URL}/api/v1/resumes`, {
@@ -443,6 +474,86 @@ export function Dashboard({
     }
   }
 
+  async function understandJobPost(postId: string) {
+    setJobDetailBusy(postId);
+    setJobPostError("");
+    try {
+      const response = await fetch(
+        `${API_URL}/api/v1/jobs/job-posts/${postId}/understand`,
+        {
+          method: "POST",
+          headers: { Authorization: `Bearer ${session.access_token}` },
+        },
+      );
+      if (!response.ok) {
+        const payload = (await response.json()) as { detail?: string };
+        throw new Error(payload.detail ?? "Unable to understand job post");
+      }
+      const details = (await response.json()) as JobDetails;
+      setJobDetails((current) => ({
+        ...current,
+        [postId]: details,
+      }));
+    } catch (caught) {
+      setJobPostError(
+        caught instanceof Error
+          ? caught.message
+          : "Unable to understand job post",
+      );
+    } finally {
+      setJobDetailBusy("");
+    }
+  }
+
+  async function correctJobUnderstanding(
+    postId: string,
+    event: React.FormEvent<HTMLFormElement>,
+  ) {
+    event.preventDefault();
+    const details = jobDetails[postId];
+    if (!details) return;
+
+    const form = new FormData(event.currentTarget);
+    const companyName = String(form.get("company_name") ?? "").trim();
+    const jobTitle = String(form.get("job_title") ?? "").trim();
+    setJobDetailBusy(postId);
+    setJobPostError("");
+    try {
+      const response = await fetch(
+        `${API_URL}/api/v1/jobs/${details.job.id}`,
+        {
+          method: "PATCH",
+          headers: {
+            Authorization: `Bearer ${session.access_token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            company_name: companyName || null,
+            job_title: jobTitle || null,
+          }),
+        },
+      );
+      if (!response.ok) {
+        const payload = (await response.json()) as { detail?: string };
+        throw new Error(payload.detail ?? "Unable to correct job understanding");
+      }
+      const corrected = (await response.json()) as JobDetails;
+      setJobDetails((current) => ({
+        ...current,
+        [postId]: corrected,
+      }));
+    } catch (caught) {
+      setJobPostError(
+        caught instanceof Error
+          ? caught.message
+          : "Unable to correct job understanding",
+      );
+    } finally {
+      setJobDetailBusy("");
+    }
+  }
+
+
   async function downloadJobPost(postId: string) {
     setJobPostError("");
     try {
@@ -633,14 +744,90 @@ export function Dashboard({
                         {post.extracted_text || post.original_text}
                       </p>
                     </div>
-                    {post.input_type !== "TEXT" && (
+                    <div className="resume-actions">
                       <button
                         type="button"
                         className="secondary-button"
-                        onClick={() => void downloadJobPost(post.id)}
+                        disabled={jobDetailBusy === post.id}
+                        onClick={() => void understandJobPost(post.id)}
                       >
-                        Download source
+                        {jobDetailBusy === post.id
+                          ? "Analyzing..."
+                          : "Analyze job"}
                       </button>
+                      {post.input_type !== "TEXT" && (
+                        <button
+                          type="button"
+                          className="secondary-button"
+                          onClick={() => void downloadJobPost(post.id)}
+                        >
+                          Download source
+                        </button>
+                      )}
+                    </div>
+                    {jobDetails[post.id] && (
+                      <div className="job-understanding">
+                        <p>
+                          <strong>
+                            {jobDetails[post.id].job.job_title ||
+                              "Job title not identified"}
+                          </strong>
+                          {jobDetails[post.id].job.company_name &&
+                            ` · ${jobDetails[post.id].job.company_name}`}
+                        </p>
+                        {jobDetails[post.id].job.risk_flags.length > 0 && (
+                          <p className="alert error">
+                            Risk flags:{" "}
+                            {jobDetails[post.id].job.risk_flags.join(", ")}
+                          </p>
+                        )}
+                        {jobDetails[post.id].recruiter_contacts.map(
+                          (contact) => (
+                            <p key={contact.id}>
+                              <strong>{contact.email}</strong>
+                              {" — "}
+                              {contact.contact_type || "unknown"}
+                              {!contact.user_verified &&
+                                " (candidate; requires confirmation)"}
+                              <br />
+                              Evidence: {contact.source_excerpt}
+                            </p>
+                          ),
+                        )}
+                        {jobDetails[post.id].recruiter_contacts.length === 0 && (
+                          <p>
+                            No reliable recruiter email found. A portal or
+                            manual route may be required.
+                          </p>
+                        )}
+                        <form
+                          onSubmit={(event) =>
+                            void correctJobUnderstanding(post.id, event)
+                          }
+                        >
+                          <label>
+                            Company
+                            <input
+                              name="company_name"
+                              defaultValue={
+                                jobDetails[post.id].job.company_name || ""
+                              }
+                            />
+                          </label>
+                          <label>
+                            Job title
+                            <input
+                              name="job_title"
+                              defaultValue={
+                                jobDetails[post.id].job.job_title || ""
+                              }
+                            />
+                          </label>
+                          <button type="submit" className="secondary-button">
+                            Save corrections
+                          </button>
+                        </form>
+                      </div>
                     )}
                   </li>
                 ))}

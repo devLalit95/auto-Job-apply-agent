@@ -228,6 +228,7 @@ button:disabled {
 
 .job-post-list li {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
@@ -273,6 +274,27 @@ button:disabled {
 .resume-actions {
   display: flex;
   gap: 8px;
+}
+
+.job-understanding {
+  width: 100%;
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #dbe4ef;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+.job-understanding form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.job-understanding form button {
+  width: fit-content;
 }
 
 .secondary-button {

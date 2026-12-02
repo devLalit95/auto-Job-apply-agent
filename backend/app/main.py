@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes.job_posts import router as job_posts_router
+from app.api.routes.jobs import router as jobs_router
 from app.api.routes.profiles import router as profiles_router
 from app.api.routes.resumes import router as resumes_router
 from app.core.config import settings
@@ -16,6 +17,7 @@ app.add_middleware(
 )
 app.include_router(profiles_router, prefix=settings.api_v1_prefix)
 app.include_router(job_posts_router, prefix=settings.api_v1_prefix)
+app.include_router(jobs_router, prefix=settings.api_v1_prefix)
 app.include_router(resumes_router, prefix=settings.api_v1_prefix)
 
 

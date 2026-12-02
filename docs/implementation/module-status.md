@@ -7,7 +7,7 @@
 | 2 - Authentication/profile | Complete | JWT authentication, profile read/update, and ownership enforcement |
 | 3 - Resume management | Complete | Secure upload, PDF/DOCX/TXT parsing, private storage, version history and ownership |
 | 4 - Job-post intake | Complete | Authenticated text/PDF/image intake, text extraction, private source storage and ownership |
-| 5 - Job understanding | Not started | Source-grounded job and recruiter extraction |
+| 5 - Job understanding | Complete | Source-grounded job and recruiter extraction |
 | 6 - Resume matching | Not started | Explainable hard-gated matching |
 | 7 - Email drafting | Not started | Factual editable drafts |
 | 8 - Gmail OAuth | Not started | Secure Gmail connection |

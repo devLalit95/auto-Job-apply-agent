@@ -1,0 +1,46 @@
+{
+  "generatedOnPlatform": "linux",
+  "projectType": "server",
+  "setup": [
+    {
+      "command": "uv",
+      "args": [
+        "sync",
+        "--locked"
+      ],
+      "timeoutSeconds": 600
+    }
+  ],
+  "assertions": [
+    {
+      "name": "backend-tests",
+      "kind": "process",
+      "command": "uv",
+      "args": [
+        "run",
+        "pytest"
+      ],
+      "verificationMethod": "test-results",
+      "expected": "0",
+      "timeoutSeconds": 300
+    },
+    {
+      "name": "backend-health",
+      "kind": "http-probe",
+      "startCommand": "uv",
+      "startArgs": [
+        "run",
+        "uvicorn",
+        "app.main:app",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8000"
+      ],
+      "url": "http://127.0.0.1:8000/api/v1/health",
+      "verificationMethod": "http-status",
+      "expected": "200",
+      "timeoutSeconds": 120
+    }
+  ]
+}

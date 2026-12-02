@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     supabase_anon_key: SecretStr = SecretStr("")
     supabase_service_role_key: SecretStr = SecretStr("")
     supabase_project_ref: str = ""
+    gemini_api_key: SecretStr = SecretStr("")
+    gemini_model: str = "gemini-2.0-flash"
 
 
 settings = Settings()
