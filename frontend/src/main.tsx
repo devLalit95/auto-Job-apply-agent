@@ -70,6 +70,24 @@ type JobDetails = {
   recruiter_contacts: RecruiterContact[];
 };
 
+type ResumeMatch = {
+  id: string;
+  resume_id: string;
+  resume_version: number;
+  overall_score: number;
+  hard_eligible: boolean;
+  score_breakdown: Record<string, number>;
+  matched_evidence: Array<{
+    requirement: string;
+    resume_evidence: string;
+  }>;
+  missing_requirements: string[];
+  warnings: string[];
+  matcher_version: string;
+  manual_override: boolean;
+  override_reason: string | null;
+};
+
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as
   | string
@@ -273,6 +291,9 @@ export function Dashboard({
     {},
   );
   const [jobDetailBusy, setJobDetailBusy] = React.useState("");
+  const [jobMatches, setJobMatches] = React.useState<
+    Record<string, ResumeMatch[]>
+  >({});
 
   const loadResumes = React.useCallback(async () => {
     const response = await fetch(`${API_URL}/api/v1/resumes`, {
@@ -553,6 +574,40 @@ export function Dashboard({
     }
   }
 
+  async function matchJobResumes(postId: string) {
+    const details = jobDetails[postId];
+    if (!details) {
+      setJobPostError("Analyze the job before matching resumes.");
+      return;
+    }
+    setJobDetailBusy(postId);
+    setJobPostError("");
+    try {
+      const response = await fetch(
+        `${API_URL}/api/v1/jobs/${details.job.id}/match`,
+        {
+          method: "POST",
+          headers: { Authorization: `Bearer ${session.access_token}` },
+        },
+      );
+      if (!response.ok) {
+        const payload = (await response.json()) as { detail?: string };
+        throw new Error(payload.detail ?? "Unable to match resumes");
+      }
+      const matches = (await response.json()) as ResumeMatch[];
+      setJobMatches((current) => ({
+        ...current,
+        [postId]: matches,
+      }));
+    } catch (caught) {
+      setJobPostError(
+        caught instanceof Error ? caught.message : "Unable to match resumes",
+      );
+    } finally {
+      setJobDetailBusy("");
+    }
+  }
+
 
   async function downloadJobPost(postId: string) {
     setJobPostError("");
@@ -827,6 +882,72 @@ export function Dashboard({
                             Save corrections
                           </button>
                         </form>
+                        <button
+                          type="button"
+                          className="secondary-button"
+                          disabled={jobDetailBusy === post.id}
+                          onClick={() => void matchJobResumes(post.id)}
+                        >
+                          {jobDetailBusy === post.id
+                            ? "Matching..."
+                            : "Match resumes"}
+                        </button>
+                        {jobMatches[post.id] &&
+                          jobMatches[post.id].length > 0 && (
+                            <div className="match-results">
+                              {jobMatches[post.id].map((match) => (
+                                <article
+                                  key={match.id}
+                                  className={
+                                    match.hard_eligible
+                                      ? "match-result eligible"
+                                      : "match-result blocked"
+                                  }
+                                >
+                                  <strong>
+                                    {(match.overall_score * 100).toFixed(1)}%
+                                  </strong>
+                                  <p>
+                                    {match.hard_eligible
+                                      ? "Hard-eligible"
+                                      : "Hard eligibility failed"}
+                                    {" · Resume v"}
+                                    {match.resume_version}
+                                  </p>
+                                  <p>
+                                    Score:{" "}
+                                    {Object.entries(match.score_breakdown)
+                                      .map(
+                                        ([name, score]) =>
+                                          `${name} ${(score * 100).toFixed(0)}%`,
+                                      )
+                                      .join(" · ")}
+                                  </p>
+                                  {match.missing_requirements.length > 0 && (
+                                    <p>
+                                      Missing:{" "}
+                                      {match.missing_requirements.join(", ")}
+                                    </p>
+                                  )}
+                                  {match.matched_evidence.length > 0 && (
+                                    <ul>
+                                      {match.matched_evidence.map((item) => (
+                                        <li key={item.requirement}>
+                                          <strong>{item.requirement}:</strong>{" "}
+                                          {item.resume_evidence}
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  )}
+                                  {match.warnings.length > 0 && (
+                                    <p className="match-warning">
+                                      {match.warnings.join(" ")}
+                                    </p>
+                                  )}
+                                </article>
+                              ))}
+                            </div>
+                          )}
                       </div>
                     )}
                   </li>

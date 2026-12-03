@@ -297,6 +297,36 @@ button:disabled {
   width: fit-content;
 }
 
+.match-results {
+  display: grid;
+  gap: 10px;
+}
+
+.match-result {
+  border: 1px solid #cbd5e1;
+  border-left-width: 4px;
+  border-radius: 8px;
+  padding: 10px;
+  background: white;
+}
+
+.match-result.eligible {
+  border-left-color: #15803d;
+}
+
+.match-result.blocked {
+  border-left-color: #b91c1c;
+}
+
+.match-result ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+}
+
+.match-warning {
+  color: #9a3412;
+}
+
 .secondary-button {
   border: 1px solid #cbd5e1;
   border-radius: 8px;

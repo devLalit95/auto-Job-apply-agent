@@ -1,8 +1,8 @@
 {
   "planHash": "08a12fb2067f6568c0a6f20fa18cae791f9ee2bf4fb00cb9e046294009ad913a",
   "phase": "standalone",
-  "recordedAtUtc": "2026-12-02T17:59:01.4546382Z",
-  "retryCount": 1,
+  "recordedAtUtc": "2026-12-02T18:07:06.1617181Z",
+  "retryCount": 2,
   "resetBaseline": false,
   "complete": true,
   "result": {
@@ -19,8 +19,8 @@
         "skipped": false,
         "skippedReason": null,
         "exitCode": 0,
-        "outputSample": "============================= test session starts ==============================\nplatform linux -- Python 3.14.10, pytest-8.4.2, pluggy-1.7.0\nrootdir: /home/lalit/React/JobApply/backend\nconfigfile: pyproject.toml\ntestpaths: tests\nplugins: cov-7.0.0, anyio-4.16.0\ncollected 22 items\n\ntests/test_health.py .                                                   [  4%]\ntests/test_job_posts.py ..s...                                           [ 31%]\ntests/test_job_understanding.py .....                                    [ 54%]\ntests/test_profiles.py ...                                               [ 68%]\ntests/test_resumes.py .......                                            [100%]\n\n=============================== warnings summary ===============================\n.venv/lib/python3.14/site-packages/fastapi/testclient.py:1\n  /home/lalit/React/JobApply/backend/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using \u0060httpx\u0060 with \u0060starlette.testclient\u0060 is deprecated; install \u0060httpx2\u0060 instead.\n    from starlette.testclient import TestClient as TestClient  # noqa\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nSKIPPED [1] tests/test_job_posts.py:163: Tesseract OCR executable is not installed\n=================== 21 passed, 1 skipped, 1 warning in 0.40s ===================\n",
-        "durationMs": 978,
+        "outputSample": "============================= test session starts ==============================\nplatform linux -- Python 3.14.10, pytest-8.4.2, pluggy-1.7.0\nrootdir: /home/lalit/React/JobApply/backend\nconfigfile: pyproject.toml\ntestpaths: tests\nplugins: cov-7.0.0, anyio-4.16.0\ncollected 28 items\n\ntests/test_health.py .                                                   [  3%]\ntests/test_job_posts.py ..s...                                           [ 25%]\ntests/test_job_understanding.py .....                                    [ 42%]\ntests/test_profiles.py ...                                               [ 53%]\ntests/test_resume_matching.py ......                                     [ 75%]\ntests/test_resumes.py .......                                            [100%]\n\n=============================== warnings summary ===============================\n.venv/lib/python3.14/site-packages/fastapi/testclient.py:1\n  /home/lalit/React/JobApply/backend/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using \u0060httpx\u0060 with \u0060starlette.testclient\u0060 is deprecated; install \u0060httpx2\u0060 instead.\n    from starlette.testclient import TestClient as TestClient  # noqa\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nSKIPPED [1] tests/test_job_posts.py:163: Tesseract OCR executable is not installed\n=================== 27 passed, 1 skipped, 1 warning in 0.43s ===================\n",
+        "durationMs": 1015,
         "testResults": {
           "testFramework": "unknown",
           "runnerDetectedFrom": "none",
@@ -40,8 +40,8 @@
         "skipped": false,
         "skippedReason": null,
         "exitCode": null,
-        "outputSample": "HTTP 200\n{\u0022status\u0022:\u0022ok\u0022}\n--- server output ---\nINFO:     Started server process [64579]\nINFO:     Waiting for application startup.\nINFO:     Application startup complete.\nINFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL\u002BC to quit)\nINFO:     127.0.0.1:48924 - \u0022GET /api/v1/health HTTP/1.1\u0022 200 OK\n",
-        "durationMs": 516
+        "outputSample": "HTTP 200\n{\u0022status\u0022:\u0022ok\u0022}\n--- server output ---\nINFO:     Started server process [71703]\nINFO:     Waiting for application startup.\nINFO:     Application startup complete.\nINFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL\u002BC to quit)\nINFO:     127.0.0.1:57330 - \u0022GET /api/v1/health HTTP/1.1\u0022 200 OK\n",
+        "durationMs": 515
       }
     ],
     "executions": [

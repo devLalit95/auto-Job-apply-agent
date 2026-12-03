@@ -30,6 +30,8 @@ select has_table('public', 'resume_facts', 'resume_facts table exists');
 select has_table('public', 'job_posts', 'job_posts table exists');
 select has_table('public', 'jobs', 'jobs table exists');
 select has_table('public', 'recruiter_contacts', 'recruiter_contacts table exists');
+select has_table('public', 'resume_match_results',
+    'resume match results table exists');
 select has_table('public', 'audit_events', 'audit_events table exists');
 
 select has_column('public', 'profiles', 'daily_application_limit',

@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.dependencies import AuthenticatedUser, get_current_user
 from app.api.job_understanding import extract_job
+from app.api.resume_matching import MATCHER_VERSION, MatchResult, calculate_match
 from app.api.supabase import rest_headers, supabase_url
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
@@ -53,6 +54,30 @@ class Job(BaseModel):
 class JobDetails(BaseModel):
     job: Job
     recruiter_contacts: list[RecruiterContact]
+
+
+class StoredMatch(BaseModel):
+    id: UUID
+    job_id: UUID
+    resume_id: UUID
+    resume_version: int
+    overall_score: float
+    hard_eligible: bool
+    score_breakdown: dict[str, float]
+    matched_evidence: list[dict[str, str]]
+    missing_requirements: list[str]
+    warnings: list[str]
+    matcher_version: str
+    manual_override: bool
+    override_reason: str | None
+    created_at: datetime
+
+
+class MatchOverride(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    manual_override: bool = True
+    override_reason: str | None = Field(default=None, max_length=1000)
 
 
 class JobCorrection(BaseModel):
@@ -262,6 +287,195 @@ def is_valid_email(email: str) -> bool:
     if not local or len(local) > 64 or "." not in domain:
         return False
     return all(part and len(part) <= 63 for part in domain.split("."))
+
+
+@router.post("/{job_id}/match")
+async def match_job_resumes(
+    job_id: UUID,
+    user: AuthenticatedUser = current_user,
+) -> list[dict[str, object]]:
+    try:
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            job_response = await client.get(
+                supabase_url("/rest/v1/jobs"),
+                params={"select": "*", "id": f"eq.{job_id}"},
+                headers=rest_headers(user),
+            )
+            resume_response = await client.get(
+                supabase_url("/rest/v1/resumes"),
+                params={
+                    "select": (
+                        "id,version_number,parsed_text,parsed_profile,"
+                        "original_filename,parser_version,status,is_active"
+                    ),
+                    "status": "eq.READY",
+                    "is_active": "eq.true",
+                    "order": "version_number.desc",
+                },
+                headers=rest_headers(user),
+            )
+    except httpx.HTTPError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Resume matching service unavailable",
+        ) from exc
+
+    if job_response.status_code != 200:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Unable to retrieve job for matching",
+        )
+    jobs = job_response.json()
+    if not isinstance(jobs, list) or len(jobs) != 1 or not isinstance(jobs[0], dict):
+        raise HTTPException(status_code=404, detail="Job not found")
+    if resume_response.status_code != 200:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Unable to retrieve resumes for matching",
+        )
+    resumes = resume_response.json()
+    if not isinstance(resumes, list) or not all(
+        isinstance(resume, dict) for resume in resumes
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Invalid resume list response",
+        )
+    if not resumes:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No ready resumes available",
+        )
+
+    job = cast(dict[str, object], jobs[0])
+    persisted: list[dict[str, object]] = []
+    try:
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            await client.delete(
+                supabase_url("/rest/v1/resume_match_results"),
+                params={"job_id": f"eq.{job_id}"},
+                headers=rest_headers(user),
+            )
+            for resume in cast(list[dict[str, object]], resumes):
+                result: MatchResult = calculate_match(job, resume)
+                response = await client.post(
+                    supabase_url("/rest/v1/resume_match_results"),
+                    headers=rest_headers(user) | {"Prefer": "return=representation"},
+                    json={
+                        "user_id": user.id,
+                        "job_id": str(job_id),
+                        "resume_id": result.resume_id,
+                        "resume_version": result.resume_version,
+                        "overall_score": result.overall_score,
+                        "hard_eligible": result.hard_eligible,
+                        "score_breakdown": result.components,
+                        "matched_evidence": [
+                            evidence.model_dump()
+                            for evidence in result.matched_evidence
+                        ],
+                        "missing_requirements": result.missing_requirements,
+                        "warnings": result.warnings,
+                        "matcher_version": MATCHER_VERSION,
+                        "manual_override": False,
+                        "override_reason": None,
+                    },
+                )
+                if response.status_code not in (200, 201):
+                    raise HTTPException(
+                        status_code=status.HTTP_502_BAD_GATEWAY,
+                        detail="Unable to persist resume match result",
+                    )
+                rows = response.json()
+                if not isinstance(rows, list) or not rows:
+                    raise HTTPException(
+                        status_code=status.HTTP_502_BAD_GATEWAY,
+                        detail="Invalid persisted match response",
+                    )
+                persisted.append(cast(dict[str, object], rows[0]))
+    except httpx.HTTPError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Resume matching service unavailable",
+        ) from exc
+
+    persisted.sort(
+        key=lambda row: (
+            bool(row.get("hard_eligible")),
+            float(cast(int | float, row["overall_score"]))
+            if isinstance(row.get("overall_score"), int | float)
+            else 0.0,
+        ),
+        reverse=True,
+    )
+    return persisted
+
+
+@router.get("/{job_id}/matches")
+async def list_job_matches(
+    job_id: UUID,
+    user: AuthenticatedUser = current_user,
+) -> list[dict[str, object]]:
+    try:
+        async with httpx.AsyncClient(timeout=20.0) as client:
+            response = await client.get(
+                supabase_url("/rest/v1/resume_match_results"),
+                params={
+                    "select": "*",
+                    "job_id": f"eq.{job_id}",
+                    "order": "overall_score.desc",
+                },
+                headers=rest_headers(user),
+            )
+    except httpx.HTTPError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Resume matching service unavailable",
+        ) from exc
+    if response.status_code != 200:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Unable to retrieve resume matches",
+        )
+    rows = response.json()
+    if not isinstance(rows, list):
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Invalid resume match response",
+        )
+    return cast(list[dict[str, object]], rows)
+
+
+@router.patch("/matches/{match_id}")
+async def override_match(
+    match_id: UUID,
+    changes: MatchOverride,
+    user: AuthenticatedUser = current_user,
+) -> dict[str, object]:
+    try:
+        async with httpx.AsyncClient(timeout=20.0) as client:
+            response = await client.patch(
+                supabase_url("/rest/v1/resume_match_results"),
+                params={"id": f"eq.{match_id}"},
+                headers=rest_headers(user) | {"Prefer": "return=representation"},
+                json={
+                    "manual_override": changes.manual_override,
+                    "override_reason": changes.override_reason,
+                },
+            )
+    except httpx.HTTPError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Resume matching service unavailable",
+        ) from exc
+    if response.status_code not in (200, 204):
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Unable to override resume match",
+        )
+    rows = response.json() if response.status_code != 204 else []
+    if not isinstance(rows, list) or not rows:
+        raise HTTPException(status_code=404, detail="Match result not found")
+    return cast(dict[str, object], rows[0])
 
 
 @router.get("/{job_id}", response_model=JobDetails)

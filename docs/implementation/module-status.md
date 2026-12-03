@@ -8,7 +8,7 @@
 | 3 - Resume management | Complete | Secure upload, PDF/DOCX/TXT parsing, private storage, version history and ownership |
 | 4 - Job-post intake | Complete | Authenticated text/PDF/image intake, text extraction, private source storage and ownership |
 | 5 - Job understanding | Complete | Source-grounded job and recruiter extraction |
-| 6 - Resume matching | Not started | Explainable hard-gated matching |
+| 6 - Resume matching | Complete | Explainable hard-gated matching |
 | 7 - Email drafting | Not started | Factual editable drafts |
 | 8 - Gmail OAuth | Not started | Secure Gmail connection |
 | 9 - Approval/send engine | Not started | Backend policy, quota and send safety |
