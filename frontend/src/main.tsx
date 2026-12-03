@@ -88,6 +88,23 @@ type ResumeMatch = {
   override_reason: string | null;
 };
 
+type ApplicationDraft = {
+  id: string;
+  application_id: string;
+  to_email: string;
+  subject: string;
+  body_text: string;
+  draft_version: number;
+  content_hash: string;
+  source_metadata: Record<string, unknown>;
+};
+
+type ApplicationWithDraft = {
+  application: { id: string };
+  draft: ApplicationDraft;
+  warnings: string[];
+};
+
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as
   | string
@@ -293,6 +310,9 @@ export function Dashboard({
   const [jobDetailBusy, setJobDetailBusy] = React.useState("");
   const [jobMatches, setJobMatches] = React.useState<
     Record<string, ResumeMatch[]>
+  >({});
+  const [applicationDrafts, setApplicationDrafts] = React.useState<
+    Record<string, ApplicationWithDraft>
   >({});
 
   const loadResumes = React.useCallback(async () => {
@@ -602,6 +622,132 @@ export function Dashboard({
     } catch (caught) {
       setJobPostError(
         caught instanceof Error ? caught.message : "Unable to match resumes",
+      );
+    } finally {
+      setJobDetailBusy("");
+    }
+  }
+
+  async function createApplicationDraft(
+    postId: string,
+    event: React.FormEvent<HTMLFormElement>,
+  ) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const resumeId = String(form.get("resume_id") ?? "");
+    const recipientEmail = String(form.get("recipient_email") ?? "");
+    if (!resumeId || !recipientEmail) {
+      setJobPostError("Select an active resume and source-backed recipient.");
+      return;
+    }
+
+    setJobDetailBusy(postId);
+    setJobPostError("");
+    try {
+      const response = await fetch(`${API_URL}/api/v1/applications`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          job_id: jobDetails[postId].job.id,
+          resume_id: resumeId,
+          recipient_email: recipientEmail,
+          override_no_reply:
+            form.get("override_no_reply") === "true",
+        }),
+      });
+      if (!response.ok) {
+        const payload = (await response.json()) as { detail?: string };
+        throw new Error(payload.detail ?? "Unable to create email draft");
+      }
+      const result = (await response.json()) as ApplicationWithDraft;
+      setApplicationDrafts((current) => ({ ...current, [postId]: result }));
+    } catch (caught) {
+      setJobPostError(
+        caught instanceof Error ? caught.message : "Unable to create email draft",
+      );
+    } finally {
+      setJobDetailBusy("");
+    }
+  }
+
+  async function saveApplicationDraft(
+    postId: string,
+    event: React.FormEvent<HTMLFormElement>,
+  ) {
+    event.preventDefault();
+    const existing = applicationDrafts[postId];
+    if (!existing) return;
+    const form = new FormData(event.currentTarget);
+    setJobDetailBusy(postId);
+    setJobPostError("");
+    try {
+      const response = await fetch(
+        `${API_URL}/api/v1/applications/${existing.application.id}/draft`,
+        {
+          method: "PATCH",
+          headers: {
+            Authorization: `Bearer ${session.access_token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            subject: String(form.get("subject") ?? ""),
+            body_text: String(form.get("body_text") ?? ""),
+          }),
+        },
+      );
+      if (!response.ok) {
+        const payload = (await response.json()) as { detail?: string };
+        throw new Error(payload.detail ?? "Unable to save edited email draft");
+      }
+      const updated = (await response.json()) as ApplicationDraft;
+      setApplicationDrafts((current) => ({
+        ...current,
+        [postId]: {
+          ...existing,
+          draft: updated,
+        },
+      }));
+    } catch (caught) {
+      setJobPostError(
+        caught instanceof Error
+          ? caught.message
+          : "Unable to save edited email draft",
+      );
+    } finally {
+      setJobDetailBusy("");
+    }
+  }
+
+  async function regenerateApplicationDraft(postId: string) {
+    const existing = applicationDrafts[postId];
+    if (!existing) return;
+    setJobDetailBusy(postId);
+    setJobPostError("");
+    try {
+      const response = await fetch(
+        `${API_URL}/api/v1/applications/${existing.application.id}/draft/regenerate`,
+        {
+          method: "POST",
+          headers: { Authorization: `Bearer ${session.access_token}` },
+        },
+      );
+      if (!response.ok) {
+        const payload = (await response.json()) as { detail?: string };
+        throw new Error(payload.detail ?? "Unable to regenerate email draft");
+      }
+      const draft = (await response.json()) as ApplicationDraft;
+      setApplicationDrafts((current) => ({
+        ...current,
+        [postId]: { ...existing, draft },
+      }));
+    } catch (caught) {
+      setJobPostError(
+        caught instanceof Error
+          ? caught.message
+          : "Unable to regenerate email draft",
       );
     } finally {
       setJobDetailBusy("");
@@ -948,6 +1094,148 @@ export function Dashboard({
                               ))}
                             </div>
                           )}
+                        {applicationDrafts[post.id] ? (
+                          <form
+                            key={applicationDrafts[post.id].draft.id}
+                            className="email-draft-editor"
+                            onSubmit={(event) =>
+                              void saveApplicationDraft(post.id, event)
+                            }
+                          >
+                            <h3>
+                              Email draft · v
+                              {applicationDrafts[post.id].draft.draft_version}
+                            </h3>
+                            <p>
+                              To: {applicationDrafts[post.id].draft.to_email}
+                            </p>
+                            <label>
+                              Subject
+                              <input
+                                name="subject"
+                                defaultValue={
+                                  applicationDrafts[post.id].draft.subject
+                                }
+                                maxLength={180}
+                                required
+                              />
+                            </label>
+                            <label>
+                              Message
+                              <textarea
+                                name="body_text"
+                                defaultValue={
+                                  applicationDrafts[post.id].draft.body_text
+                                }
+                                maxLength={10000}
+                                rows={8}
+                                required
+                              />
+                            </label>
+                            <p className="match-warning">
+                              Review for accuracy. Draft changes are versioned;
+                              sending is not available in this module.
+                            </p>
+                            <button
+                              type="submit"
+                              className="secondary-button"
+                              disabled={jobDetailBusy === post.id}
+                            >
+                              Save new draft version
+                            </button>
+                            <button
+                              type="button"
+                              className="secondary-button"
+                              disabled={jobDetailBusy === post.id}
+                              onClick={() =>
+                                void regenerateApplicationDraft(post.id)
+                              }
+                            >
+                              Regenerate from job
+                            </button>
+                          </form>
+                        ) : (
+                          <form
+                            className="application-draft-create"
+                            onSubmit={(event) =>
+                              void createApplicationDraft(post.id, event)
+                            }
+                          >
+                            <h3>Create an email draft</h3>
+                            <label>
+                              Active resume
+                              <select name="resume_id" required defaultValue="">
+                                <option value="" disabled>
+                                  Select a resume
+                                </option>
+                                {resumes
+                                  .filter(
+                                    (resume) =>
+                                      resume.status === "READY" &&
+                                      resume.is_active,
+                                  )
+                                  .map((resume) => (
+                                    <option
+                                      key={resume.id}
+                                      value={resume.id}
+                                    >
+                                      {resume.original_filename} · v
+                                      {resume.version_number}
+                                    </option>
+                                  ))}
+                              </select>
+                            </label>
+                            <label>
+                              Source-backed recipient
+                              <select
+                                name="recipient_email"
+                                required
+                                defaultValue=""
+                              >
+                                <option value="" disabled>
+                                  Confirm recipient
+                                </option>
+                                {jobDetails[post.id].recruiter_contacts
+                                  .filter((contact) => contact.syntax_valid)
+                                  .map((contact) => (
+                                    <option
+                                      key={contact.id}
+                                      value={contact.email}
+                                    >
+                                      {contact.email} ·{" "}
+                                      {contact.contact_type || "contact"}
+                                    </option>
+                                  ))}
+                              </select>
+                            </label>
+                            <label className="no-reply-override">
+                              <input
+                                type="checkbox"
+                                name="override_no_reply"
+                                value="true"
+                              />
+                              I explicitly want to use a no-reply address if
+                              selected
+                            </label>
+                            <button
+                              type="submit"
+                              className="secondary-button"
+                              disabled={
+                                jobDetailBusy === post.id ||
+                                resumes.every(
+                                  (resume) =>
+                                    resume.status !== "READY" ||
+                                    !resume.is_active,
+                                ) ||
+                                !jobDetails[post.id].recruiter_contacts.some(
+                                  (contact) => contact.syntax_valid,
+                                )
+                              }
+                            >
+                              Create editable draft
+                            </button>
+                          </form>
+                        )}
                       </div>
                     )}
                   </li>

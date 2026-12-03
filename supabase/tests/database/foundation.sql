@@ -32,6 +32,8 @@ select has_table('public', 'jobs', 'jobs table exists');
 select has_table('public', 'recruiter_contacts', 'recruiter_contacts table exists');
 select has_table('public', 'resume_match_results',
     'resume match results table exists');
+select has_table('public', 'applications', 'applications table exists');
+select has_table('public', 'email_drafts', 'email drafts table exists');
 select has_table('public', 'audit_events', 'audit_events table exists');
 
 select has_column('public', 'profiles', 'daily_application_limit',
@@ -74,6 +76,8 @@ select ok(exists (select 1 from pg_policies where schemaname = 'public' and tabl
 select ok(exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'job_posts' and policyname = 'job_posts_select_own'), 'job post select policy exists');
 select ok(exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'jobs' and policyname = 'jobs_select_own'), 'job select policy exists');
 select ok(exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'recruiter_contacts' and policyname = 'recruiter_select_own'), 'recruiter contact select policy exists');
+select ok(exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'applications' and policyname = 'applications_select_own'), 'application select policy exists');
+select ok(exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'email_drafts' and policyname = 'email_drafts_select_own'), 'email draft select policy exists');
 select ok(exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'audit_events' and policyname = 'audit_select_own'), 'audit select policy exists');
 
 select ok(
@@ -82,7 +86,8 @@ select ok(
      join pg_namespace n on n.oid = c.relnamespace
      where n.nspname = 'public'
        and c.relname in ('profiles', 'resumes', 'resume_facts', 'job_posts',
-                         'jobs', 'recruiter_contacts', 'audit_events')),
+                         'jobs', 'recruiter_contacts', 'applications',
+                         'email_drafts', 'resume_match_results', 'audit_events')),
     'RLS is enabled on all user-owned tables'
 );
 

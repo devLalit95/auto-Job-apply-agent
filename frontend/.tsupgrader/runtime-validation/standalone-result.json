@@ -1,8 +1,8 @@
 {
   "planHash": "7d97eb6abb61448549d2b3dc5e861a1b9add3023ea62244865d23b250ca5f245",
   "phase": "standalone",
-  "recordedAtUtc": "2026-12-02T18:07:08.3443031Z",
-  "retryCount": 2,
+  "recordedAtUtc": "2026-12-03T07:25:20.7989292Z",
+  "retryCount": 1,
   "resetBaseline": false,
   "complete": true,
   "result": {
@@ -19,8 +19,8 @@
         "skipped": false,
         "skippedReason": null,
         "exitCode": 0,
-        "outputSample": "\n\u003E jobapply-ai-frontend@0.1.0 build\n\u003E tsc -b \u0026\u0026 vite build\n\nvite v8.4.0 building client environment for production...\ntransforming...\n\u2713 15 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                   0.39 kB \u2502 gzip:  0.27 kB\ndist/assets/index-BR18KqNU.css    4.17 kB \u2502 gzip:  1.41 kB\ndist/assets/index-BGRnNDZZ.js   234.68 kB \u2502 gzip: 72.63 kB\n\n\u2713 built in 148ms\n",
-        "durationMs": 1863
+        "outputSample": "\n\u003E jobapply-ai-frontend@0.1.0 build\n\u003E tsc -b \u0026\u0026 vite build\n\nvite v8.4.0 building client environment for production...\ntransforming...\n\u2713 15 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                   0.39 kB \u2502 gzip:  0.27 kB\ndist/assets/index-BOCrm3Mn.css    4.48 kB \u2502 gzip:  1.49 kB\ndist/assets/index-DJWrm2wf.js   238.73 kB \u2502 gzip: 73.41 kB\n\n\u2713 built in 178ms\n",
+        "durationMs": 2337
       },
       {
         "name": "frontend-tests",
@@ -31,8 +31,8 @@
         "skipped": false,
         "skippedReason": null,
         "exitCode": 0,
-        "outputSample": "\n\u003E jobapply-ai-frontend@0.1.0 test\n\u003E vitest --run\n\n\n RUN  v5.1.2 /home/lalit/React/JobApply/frontend\n\n\n Test Files  1 passed (1)\n      Tests  2 passed (2)\n   Start at  23:37:06\n   Duration  947ms (environment 55%, import 26%, tests 18%, transform 1%, worker 1%)\n\n",
-        "durationMs": 1301,
+        "outputSample": "\n\u003E jobapply-ai-frontend@0.1.0 test\n\u003E vitest --run\n\n\n RUN  v5.1.2 /home/lalit/React/JobApply/frontend\n\n\n Test Files  1 passed (1)\n      Tests  2 passed (2)\n   Start at  12:55:18\n   Duration  1.19s (environment 50%, import 28%, tests 19%, transform 2%, worker 1%)\n\n",
+        "durationMs": 1668,
         "testResults": {
           "testFramework": "vitest",
           "runnerDetectedFrom": "package_json",
@@ -52,8 +52,8 @@
         "skipped": false,
         "skippedReason": null,
         "exitCode": null,
-        "outputSample": "HTTP 200\n\u003C!doctype html\u003E\n\u003Chtml lang=\u0022en\u0022\u003E\n  \u003Chead\u003E\n    \u003Cscript type=\u0022module\u0022\u003Eimport { injectIntoGlobalHook } from \u0022/@react-refresh\u0022;\ninjectIntoGlobalHook(window);\nwindow.$RefreshReg$ = () =\u003E {};\nwindow.$RefreshSig$ = () =\u003E (type) =\u003E type;\u003C/script\u003E\n\n    \u003Cscript type=\u0022module\u0022 src=\u0022/@vite/client\u0022\u003E\u003C/script\u003E\n\n    \u003Cmeta charset=\u0022UTF-8\u0022 /\u003E\n    \u003Cmeta name=\u0022viewport\u0022 content=\u0022width=device-width, initial-scale=1.0\u0022 /\u003E\n    \u003Ctitle\u003EJobApply AI\u003C/title\u003E\n  \u003C/head\u003E\n  \u003Cbody\u003E\n    \u003Cdiv id=\u0022root\u0022\u003E\u003C/div\u003E\n    \u003Cscript type=\u0022module\u0022 src=\u0022/src/main.tsx\u0022\u003E\u003C/script\u003E\n  \u003C/body\u003E\n\u003C/html\u003E\n\n\n--- server output ---\n\n\u003E jobapply-ai-frontend@0.1.0 dev\n\u003E vite --host 127.0.0.1 --port 4173 --strictPort\n\n\n  VITE v8.4.0  ready in 170 ms\n\n  \u279C  Local:   http://127.0.0.1:4173/\n",
-        "durationMs": 530
+        "outputSample": "HTTP 200\n\u003C!doctype html\u003E\n\u003Chtml lang=\u0022en\u0022\u003E\n  \u003Chead\u003E\n    \u003Cscript type=\u0022module\u0022\u003Eimport { injectIntoGlobalHook } from \u0022/@react-refresh\u0022;\ninjectIntoGlobalHook(window);\nwindow.$RefreshReg$ = () =\u003E {};\nwindow.$RefreshSig$ = () =\u003E (type) =\u003E type;\u003C/script\u003E\n\n    \u003Cscript type=\u0022module\u0022 src=\u0022/@vite/client\u0022\u003E\u003C/script\u003E\n\n    \u003Cmeta charset=\u0022UTF-8\u0022 /\u003E\n    \u003Cmeta name=\u0022viewport\u0022 content=\u0022width=device-width, initial-scale=1.0\u0022 /\u003E\n    \u003Ctitle\u003EJobApply AI\u003C/title\u003E\n  \u003C/head\u003E\n  \u003Cbody\u003E\n    \u003Cdiv id=\u0022root\u0022\u003E\u003C/div\u003E\n    \u003Cscript type=\u0022module\u0022 src=\u0022/src/main.tsx\u0022\u003E\u003C/script\u003E\n  \u003C/body\u003E\n\u003C/html\u003E\n\n\n--- server output ---\n\n\u003E jobapply-ai-frontend@0.1.0 dev\n\u003E vite --host 127.0.0.1 --port 4173 --strictPort\n\n\n  VITE v8.4.0  ready in 203 ms\n\n  \u279C  Local:   http://127.0.0.1:4173/\n",
+        "durationMs": 529
       }
     ],
     "executions": [

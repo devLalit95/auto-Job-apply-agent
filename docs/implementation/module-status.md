@@ -9,7 +9,7 @@
 | 4 - Job-post intake | Complete | Authenticated text/PDF/image intake, text extraction, private source storage and ownership |
 | 5 - Job understanding | Complete | Source-grounded job and recruiter extraction |
 | 6 - Resume matching | Complete | Explainable hard-gated matching |
-| 7 - Email drafting | Not started | Factual editable drafts |
+| 7 - Email drafting | Complete | Factual editable drafts |
 | 8 - Gmail OAuth | Not started | Secure Gmail connection |
 | 9 - Approval/send engine | Not started | Backend policy, quota and send safety |
 | 10 - History/dashboard | Not started | Auditable application history |
